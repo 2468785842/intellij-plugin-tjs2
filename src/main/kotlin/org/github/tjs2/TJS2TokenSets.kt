@@ -6,7 +6,12 @@ import org.antlr.intellij.adaptor.lexer.PSIElementTypeFactory
 interface TJS2TokenSets {
 
     companion object {
-        fun create(vararg ids: Int): TokenSet = PSIElementTypeFactory.createTokenSet(TJS2Language.INSTANCE, *ids)
+        fun create(vararg ids: Int): TokenSet {
+            if (PSIElementTypeFactory.getTokenIElementTypes(TJS2Language.INSTANCE) != null) {
+                return PSIElementTypeFactory.createTokenSet(TJS2Language.INSTANCE, *ids)
+            }
+            return TokenSet.EMPTY
+        }
 
         val MACRO = arrayOf(
             TJS2Lexer.MACRO_SET,
