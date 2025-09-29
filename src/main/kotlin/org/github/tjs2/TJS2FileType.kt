@@ -27,7 +27,7 @@ class TJS2FileType : LanguageFileType(TJS2Language.INSTANCE) {
         return "tjs"
     }
 
-    override fun getIcon(): Icon {
+    override fun getIcon(): Icon? {
         return PlainTextFileType.INSTANCE.icon
     }
 

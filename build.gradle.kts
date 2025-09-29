@@ -36,8 +36,8 @@ dependencies {
     implementation("org.antlr:antlr4-intellij-adaptor:0.1")
 
     intellijPlatform {
-        create("IC", "2025.1.4.1")
-        plugin("PsiViewer:2025.1")
+        intellijIdeaCommunity("2025.2.2")
+        plugin("PsiViewer:252.23892.248")
         plugin("com.google.ide-perf:1.3.2")
         bundledPlugin("org.intellij.intelliLang")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
