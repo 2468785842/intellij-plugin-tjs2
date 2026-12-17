@@ -1,0 +1,30 @@
+{
+  "name": "ciallang-language",
+  "contributes": {
+    "languages": [
+      {
+        "id": "ciallang",
+        "aliases": [
+          "Ciallang",
+          "TJS2"
+        ],
+        "extensions": [
+          ".tjs",
+          ".d.tjs"
+        ],
+        "filenamePatterns": [
+          "*.tjs",
+          "*.d.tjs"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "ciallang",
+        "scopeName": "source.ciallang",
+        "path": "./syntaxes/ciallang.tmLanguage.json"
+      }
+    ]
+  }
+}

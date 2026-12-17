@@ -9,7 +9,6 @@ import com.intellij.formatting.service.AsyncDocumentFormattingService
 import com.intellij.formatting.service.AsyncFormattingRequest
 import com.intellij.formatting.service.FormattingService
 import com.intellij.psi.PsiFile
-import org.github.tjs2.TJS2File
 import org.github.tjs2.CiallangBundle
 import org.github.tjs2.sdk.CiallangSdkService
 import org.github.tjs2.sdk.CiallangSettings
@@ -26,7 +25,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class CiallangFormattingService : AsyncDocumentFormattingService() {
     override fun canFormat(file: PsiFile): Boolean =
-        file is TJS2File && CiallangSettings.getInstance().state.formattingEnabled
+        file.name.endsWith(".tjs", ignoreCase = true) &&
+            CiallangSettings.getInstance().state.formattingEnabled
 
     override fun getFeatures(): Set<FormattingService.Feature> = emptySet()
 

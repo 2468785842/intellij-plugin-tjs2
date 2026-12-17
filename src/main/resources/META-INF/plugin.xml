@@ -13,7 +13,7 @@
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        TJS2 language support: syntax highlighting, parsing, Ciallang Language Server, and cial-fmt formatting.<br>
+        TJS2 language support: TextMate syntax highlighting, Ciallang Language Server, and cial-fmt formatting.<br>
         <em>TVP TJS2 script support</em>
     ]]></description>
 
@@ -21,6 +21,7 @@
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lang</depends>
+    <depends>org.jetbrains.plugins.textmate</depends>
     <depends>com.redhat.devtools.lsp4ij</depends>
 
     <resource-bundle>messages.CiallangBundle</resource-bundle>
@@ -28,19 +29,8 @@
     <!-- Extension points defined by the plugin.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
     <extensions defaultExtensionNs="com.intellij">
-        <fileType name="TJS2 File" implementationClass="org.github.tjs2.TJS2FileType" fieldName="INSTANCE"
-                  language="TJS2" extensions="tjs"/>
-        <lang.parserDefinition
-                language="TJS2"
-                implementationClass="org.github.tjs2.TJS2ParserDefinition"/>
-        <lang.syntaxHighlighterFactory
-                language="TJS2"
-                implementationClass="org.github.tjs2.TJS2SyntaxHighlighterFactory"/>
-        <lang.commenter
-                language="TJS2"
-                implementationClass="org.github.tjs2.TJS2Commenter"/>
-        <multiHostInjector
-                implementation="org.github.tjs2.TJS2RegexInjector"/>
+        <textmate.bundleProvider
+                implementation="org.github.tjs2.textmate.CiallangTextMateBundleProvider"/>
         <applicationService
                 serviceImplementation="org.github.tjs2.sdk.CiallangSettings"/>
         <applicationService
@@ -64,8 +54,8 @@
                 id="ciallang"
                 name="Ciallang Language Server"
                 factoryClass="org.github.tjs2.lsp.CiallangLanguageServerFactory"/>
-        <languageMapping
-                language="TJS2"
+        <fileNamePatternMapping
+                patterns="*.tjs;*.d.tjs"
                 serverId="ciallang"
                 languageId="ciallang"/>
     </extensions>

@@ -1,12 +1,13 @@
 # Tjs2 · IntelliJ IDEA Plugin
 
-TJS2 script language support for Kirikiri / TVP. The plugin provides syntax highlighting and PSI parsing,
+TJS2 script language support for Kirikiri / TVP. The plugin provides TextMate-based syntax highlighting
 and integrates Ciallang's `cial-lsp` and `cial-fmt` for diagnostics, completion, navigation, formatting,
 and automatic SDK download and updates.
 
 ## Features
 
-- TJS2 syntax highlighting, ANTLR-based parser, PSI, and basic editor integration.
+- TJS2 and `.d.tjs` syntax highlighting via the bundled Ciallang TextMate grammar, including
+  comments, brackets, auto-closing pairs, and surrounding pairs from the bundled language configuration.
 - **Ciallang Language Server**: starts `cial-lsp` for `.tjs` and `.d.tjs` files and provides
   compiler diagnostics, completion, hover, go to definition, document symbols, and workspace symbols.
 - **Formatting**: integrates `cial-fmt` with IntelliJ's Reformat Code action and a configurable
@@ -24,6 +25,9 @@ and automatic SDK download and updates.
 - IntelliJ IDEA 2025.1 or later; built against IntelliJ IDEA Community 2025.2.2.
 - **LSP4IJ 0.30.3** (JetBrains Marketplace plugin). Install or enable LSP4IJ first; this plugin
   declares a dependency on `com.redhat.devtools.lsp4ij`.
+- **TextMate Bundles** (bundled in IntelliJ IDEA). The plugin declares a dependency on
+  `org.jetbrains.plugins.textmate` and registers its Ciallang bundle through
+  `com.intellij.textmate.bundleProvider`.
 - Build the plugin ZIP with Gradle:
 
 ```powershell
@@ -111,6 +115,9 @@ are shown in an IDE notification and the current document is left unchanged.
 
 - The Ciallang language server does not currently provide rename, reference search, or semantic
   highlighting, so those IDE features are unavailable.
+- The plugin no longer registers its own parser, PSI, or regex injection. Syntax highlighting comes
+  from the bundled TextMate bundle and all code intelligence comes from `cial-lsp`; TextMate and
+  LSP4IJ are the only syntax/language integration points.
 - Formatting is whole-file only; `cial-fmt` accepts a space indent width from 1 to 16.
 - Automatic downloads require GitHub Releases and network access. Unsupported platforms or
   architectures require a manually built SDK and a custom SDK path.
@@ -186,6 +193,12 @@ Core code is organized by responsibility:
   installation/updates, settings, and actions.
 - `org.github.tjs2.lsp`: LSP4IJ `LanguageServerFactory`, process connection provider, and server restart.
 - `org.github.tjs2.format`: `AsyncDocumentFormattingService` implementation that invokes `cial-fmt`.
+- `org.github.tjs2.textmate`: extracts and registers the bundled Ciallang TextMate bundle.
+
+The bundled bundle under `src/main/resources/textmate` is the VS Code format used by
+`editors/vscode` in Ciallang: `package.json`, `language-configuration.json`, and
+`syntaxes/ciallang.tmLanguage.json`. It is extracted to the IDE system directory at startup and
+registered with the IntelliJ TextMate plugin.
 
 ### Build Environment Notes
 
@@ -199,11 +212,11 @@ proxy system properties or use a reachable HTTPS proxy to download new dependenc
 
 ### Screenshots
 
-Syntax highlighting, Ciallang LSP hover documentation for `values.push`, and compiler diagnostics
-in the Problems tool window:
+TextMate syntax highlighting for `.tjs` files and compiler diagnostics from `cial-lsp` in the
+Problems tool window:
 
-![Ciallang LSP hover documentation and Problems diagnostics](pictures/screen-1.jpeg)
+![TextMate syntax highlighting and Problems diagnostics](pictures/screen-1.jpeg)
 
-Member completion: after typing `values.pu`, `cial-lsp` proposes `push` with its signature:
+TextMate syntax highlighting for a `.d.tjs` declaration file:
 
-![Ciallang LSP member completion](pictures/screen-2.jpeg)
+![TextMate syntax highlighting for a .d.tjs declaration file](pictures/screen-2.jpeg)
