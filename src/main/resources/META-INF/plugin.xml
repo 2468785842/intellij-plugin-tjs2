@@ -13,13 +13,15 @@
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        tjs2 scripts support<br>
+        TJS2 脚本语言支持：语法高亮、解析、Ciallang Language Server 与 cial-fmt 格式化。<br>
         <em>tvp tjs2 scripts support</em>
     ]]></description>
 
     <!-- Product and plugin compatibility requirements.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
     <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.lang</depends>
+    <depends>com.redhat.devtools.lsp4ij</depends>
 
     <!-- Extension points defined by the plugin.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
@@ -37,5 +39,49 @@
                 implementationClass="org.github.tjs2.TJS2Commenter"/>
         <multiHostInjector
                 implementation="org.github.tjs2.TJS2RegexInjector"/>
+        <applicationService
+                serviceImplementation="org.github.tjs2.sdk.CiallangSettings"/>
+        <applicationService
+                serviceImplementation="org.github.tjs2.sdk.CiallangSdkService"/>
+        <applicationConfigurable
+                parentId="language"
+                displayName="Ciallang"
+                id="org.github.tjs2.settings"
+                instance="org.github.tjs2.sdk.CiallangConfigurable"/>
+        <notificationGroup
+                id="Ciallang"
+                displayType="BALLOON"/>
+        <formattingService
+                implementation="org.github.tjs2.format.CiallangFormattingService"/>
+        <fileEditorManagerListener
+                implementation="org.github.tjs2.sdk.CiallangEditorListener"/>
     </extensions>
+
+    <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">
+        <server
+                id="ciallang"
+                name="Ciallang Language Server"
+                factoryClass="org.github.tjs2.lsp.CiallangLanguageServerFactory"/>
+        <languageMapping
+                language="TJS2"
+                serverId="ciallang"
+                languageId="ciallang"/>
+    </extensions>
+
+    <actions>
+        <action
+                id="Ciallang.DownloadSdk"
+                class="org.github.tjs2.sdk.CiallangDownloadSdkAction"
+                text="下载/更新 Ciallang SDK"
+                description="从 GitHub Release 下载并校验最新 Ciallang SDK">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action
+                id="Ciallang.RestartServer"
+                class="org.github.tjs2.sdk.CiallangRestartServerAction"
+                text="重启 Ciallang Language Server"
+                description="使用当前 SDK 重启 Ciallang 语言服务器">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
 </idea-plugin>
