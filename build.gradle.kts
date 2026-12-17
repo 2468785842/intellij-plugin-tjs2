@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "org.github"
-version = "1.1.0"
+version = "1.1.1"
 
 repositories {
     mavenCentral()
@@ -41,13 +41,14 @@ intellijPlatform {
         }
 
         changeNotes = """
-            1.1.0
+            1.1.1
             <ul>
               <li>Use the Ciallang TextMate grammar for TJS2 and .d.tjs syntax highlighting</li>
               <li>Add the Ciallang language server for diagnostics, completion, hover, navigation, and symbols</li>
               <li>Format code with cial-fmt through Reformat Code</li>
-              <li>Download, verify, install, and update the Ciallang SDK automatically</li>
-              <li>Add the Ciallang settings page and Tools actions</li>
+              <li>Prompt before downloading a missing Ciallang SDK, with Download, Cancel, and Don't Show Again actions</li>
+              <li>Download, verify, install, and update the Ciallang SDK, including the Ciallang 0.1.1 language server JSON decoding fix</li>
+              <li>Fix the bundled TextMate language configuration and add the Ciallang settings page and Tools actions</li>
             </ul>
         """.trimIndent()
     }

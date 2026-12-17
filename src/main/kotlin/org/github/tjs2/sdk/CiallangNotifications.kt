@@ -57,6 +57,22 @@ object CiallangNotifications {
         }, ModalityState.any())
     }
 
+    fun missingSdkSettingsHint(project: Project?) {
+        ApplicationManager.getApplication().invokeLater({
+            val notification = NotificationGroupManager.getInstance()
+                .getNotificationGroup(GROUP_ID)
+                .createNotification(
+                    CiallangBundle.message("title.sdkNotInstalled"),
+                    CiallangBundle.message("notification.missingSdk.guide"),
+                    NotificationType.WARNING,
+                )
+            notification.addAction(NotificationAction.createSimple(CiallangBundle.message("notification.openSettings")) {
+                ShowSettingsUtil.getInstance().showSettingsDialog(project, CiallangConfigurable::class.java)
+            })
+            notification.notify(project)
+        }, ModalityState.any())
+    }
+
     private fun notify(project: Project?, title: String, content: String, type: NotificationType) {
         ApplicationManager.getApplication().invokeLater({
             NotificationGroupManager.getInstance()

@@ -47,6 +47,8 @@
                 implementation="org.github.tjs2.format.CiallangFormattingService"/>
         <fileEditorManagerListener
                 implementation="org.github.tjs2.sdk.CiallangEditorListener"/>
+        <editorNotificationProvider
+                implementation="org.github.tjs2.sdk.CiallangMissingSdkNotificationProvider"/>
     </extensions>
 
     <extensions defaultExtensionNs="com.redhat.devtools.lsp4ij">

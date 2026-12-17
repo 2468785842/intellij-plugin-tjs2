@@ -243,7 +243,7 @@ class CiallangReleaseClient(
         return output.toByteArray()
     }
 
-    private fun userAgent(): String = "Ciallang-IntelliJ/1.1.0"
+    private fun userAgent(): String = "Ciallang-IntelliJ/1.1.1"
 
     private data class ApiRelease(
         val tag_name: String? = null,

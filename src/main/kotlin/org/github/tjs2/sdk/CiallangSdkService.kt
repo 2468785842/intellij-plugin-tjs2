@@ -41,6 +41,7 @@ class CiallangSdkService(
     private val updateLock = Any()
     private var updateFuture: CompletableFuture<SdkUpdateResult>? = null
     private val autoCheckAttempted = AtomicBoolean(false)
+    private val missingSdkPromptDismissed = AtomicBoolean(false)
     private val lastNotifiedVersion = AtomicReference<String?>(null)
 
     val managedSdkRoot: Path get() = store.root
@@ -91,6 +92,29 @@ class CiallangSdkService(
         autoCheckAttempted.set(false)
     }
 
+    fun shouldShowMissingSdkPrompt(): Boolean =
+        CiallangSdkPromptPolicy.shouldShow(
+            lookup = lookupCurrentSdk(),
+            autoDownload = settings.state.autoDownload,
+            promptEnabled = settings.state.showSdkDownloadPrompt,
+            dismissedForSession = missingSdkPromptDismissed.get(),
+            updateInProgress = hasActiveUpdate(),
+        )
+
+    fun dismissMissingSdkPrompt(project: Project?, remember: Boolean) {
+        missingSdkPromptDismissed.set(true)
+        if (remember) {
+            settings.state.showSdkDownloadPrompt = false
+        }
+        CiallangNotifications.missingSdkSettingsHint(project)
+        CiallangMissingSdkNotificationProvider.refresh(project)
+    }
+
+    private fun hasActiveUpdate(): Boolean =
+        synchronized(updateLock) {
+            updateFuture?.isDone == false
+        }
+
     /**
      * Called by the language server connection provider. It never checks for a newer version
      * when an installed SDK already exists, so starting the server does not wait for the network.
@@ -129,6 +153,10 @@ class CiallangSdkService(
     fun maybeAutoUpdate(project: Project?): CompletableFuture<SdkUpdateResult>? {
         if (settings.state.sdkPath.isNotBlank()) return null
         if (!settings.state.autoDownload && !settings.state.autoUpdate) return null
+        if (!settings.state.autoDownload && lookupCurrentSdk() == SdkLookup.NotInstalled) {
+            CiallangMissingSdkNotificationProvider.refresh(project)
+            return null
+        }
         // Claim the check before any disk access: open/selection callbacks run on the EDT.
         if (!autoCheckAttempted.compareAndSet(false, true)) return null
         val future = startUpdate(

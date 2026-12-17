@@ -1,10 +1,13 @@
 package org.github.tjs2.textmate
 
 import com.google.gson.JsonParser
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.jetbrains.plugins.textmate.TextMateServiceImpl
 import java.nio.file.Files
 
 class CiallangTextMateBundleTest {
@@ -29,6 +32,19 @@ class CiallangTextMateBundleTest {
     }
 
     @Test
+    fun languageConfigurationUsesIntelliJCompatibleCommentFormat() {
+        val languageConfiguration =
+            JsonParser.parseString(resource("textmate/language-configuration.json")).asJsonObject
+        val comments = languageConfiguration.getAsJsonObject("comments")
+
+        // IntelliJ's VSCodeExtensionComments expects a string, not VS Code's object form.
+        assertTrue(comments.get("lineComment").isJsonPrimitive)
+        assertTrue(comments.getAsJsonPrimitive("lineComment").isString)
+        assertEquals("//", comments.get("lineComment").asString)
+        assertTrue(comments.getAsJsonArray("blockComment").all { it.isJsonPrimitive && it.asJsonPrimitive.isString })
+    }
+
+    @Test
     fun extractsBundleForTextMatePlugin() {
         val bundles = CiallangTextMateBundleProvider().getBundles()
         assertEquals(1, bundles.size)
@@ -36,6 +52,16 @@ class CiallangTextMateBundleTest {
         assertTrue(Files.isRegularFile(bundlePath.resolve("package.json")))
         assertTrue(Files.isRegularFile(bundlePath.resolve("language-configuration.json")))
         assertTrue(Files.isRegularFile(bundlePath.resolve("syntaxes/ciallang.tmLanguage.json")))
+    }
+
+    @Test
+    fun intelliJTextMateReaderAcceptsExtractedBundle() {
+        val bundlePath = CiallangTextMateBundleProvider().getBundles().single().path
+        val service = TextMateServiceImpl(CoroutineScope(Dispatchers.Unconfined))
+        val reader = service.readBundle(bundlePath)
+        assertNotNull(reader)
+        assertTrue(reader!!.readGrammars().toList().isNotEmpty())
+        assertTrue(reader.readPreferences().toList().isNotEmpty())
     }
 
     private fun resource(path: String): String {

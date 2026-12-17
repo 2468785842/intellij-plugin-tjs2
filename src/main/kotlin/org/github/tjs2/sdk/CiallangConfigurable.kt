@@ -109,6 +109,7 @@ class CiallangConfigurable : Configurable {
         state.indentWidth = indentWidthSpinner.number
         CiallangSdkService.getInstance().resetAutoCheck()
         statusLabel.text = statusText()
+        CiallangMissingSdkNotificationProvider.refresh(CiallangActionProjects.active())
     }
 
     override fun reset() {

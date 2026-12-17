@@ -27,11 +27,12 @@ enum class CiallangChannel(val key: String) {
 class CiallangSettings : PersistentStateComponent<CiallangSettings.State> {
     data class State(
         var sdkPath: String = "",
-        var autoDownload: Boolean = true,
+        var autoDownload: Boolean = false,
         var autoUpdate: Boolean = true,
         var channel: String = CiallangChannel.STABLE.key,
         var formattingEnabled: Boolean = true,
         var indentWidth: Int = 4,
+        var showSdkDownloadPrompt: Boolean = true,
     )
 
     private var state = State()

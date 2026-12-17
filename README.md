@@ -12,9 +12,9 @@ and automatic SDK download and updates.
   compiler diagnostics, completion, hover, go to definition, document symbols, and workspace symbols.
 - **Formatting**: integrates `cial-fmt` with IntelliJ's Reformat Code action and a configurable
   space indent width.
-- **Automatic SDK download and updates**: downloads the official Ciallang SDK on first use and checks
-  for updates when the first TJS file is opened in each IDE session. Every archive is verified with
-  SHA-256 and validated before installation.
+- **SDK download prompt and automatic updates**: asks before downloading the official Ciallang SDK
+  on first use and checks for updates when the first TJS file is opened in each IDE session.
+  Every archive is verified with SHA-256 and validated before installation.
 - **Settings page**: `Settings | Languages & Frameworks | Ciallang`.
 - **Tools actions**: `Tools | Download/Update Ciallang SDK` and
   `Tools | Restart Ciallang Language Server`.
@@ -41,11 +41,14 @@ The artifact is written to `build/distributions/tjs2-<version>.zip`. Install it 
 
 1. Make sure LSP4IJ is installed and enabled.
 2. Install and enable this plugin, then open a project containing `.tjs` files.
-3. Open any TJS file. If no SDK is available, the plugin downloads the latest release for the
-   selected update channel in the background (0.1.0 stable by default), verifies and installs it,
-   and starts the language server.
-4. Completion, navigation, hover, diagnostics, and `Code | Reformat Code` are now available.
-5. When a newer SDK is installed, the plugin shows a notification with a Restart Language Server
+3. Open any TJS file. If no SDK is available, an editor banner offers **Download**, **Cancel**, and
+   **Don't Show Again**.
+4. Choose **Download** to download, verify, install, and start using the latest release for the
+   selected update channel (0.1.1 stable by default). **Cancel** hides the banner for the current
+   IDE session; **Don't Show Again** hides it persistently. Both actions show a notification with
+   an **Open Ciallang Settings** action where the SDK can be downloaded later.
+5. Completion, navigation, hover, diagnostics, and `Code | Reformat Code` are now available.
+6. When a newer SDK is installed, the plugin shows a notification with a Restart Language Server
    action. The new version is used after the server restarts.
 
 No manual declaration directory setup is required: `cial-lsp` reads
@@ -58,7 +61,7 @@ No manual declaration directory setup is required: `cial-lsp` reads
 | Setting | Behavior |
 |---|---|
 | SDK path | Leave empty to use the managed SDK. When set, this absolute path takes priority and automatic download/update is disabled. |
-| Automatically download the Ciallang SDK when it is missing | Downloads the latest SDK for the selected channel when no SDK is available. |
+| Automatically download the Ciallang SDK when it is missing | Disabled by default. When enabled, downloads the latest SDK for the selected channel without showing the first-use banner. |
 | Check for and install SDK updates when the first TJS file is opened in each IDE session | Performs one update check per IDE session when an SDK is already installed. |
 | Update channel | `Stable` (default, skips prereleases) or `Preview` (includes prereleases). |
 | Enable cial-fmt code formatting (Reformat Code) | Controls whether Reformat Code uses this plugin's formatter. |
@@ -159,11 +162,11 @@ To publish a new version, update `version` in `build.gradle.kts`, commit the cha
 matching tag:
 
 ```powershell
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.1.1
+git push origin v1.1.1
 ```
 
-The tag must exactly match the version, for example `v1.1.0` for `version = "1.1.0"`.
+The tag must exactly match the version, for example `v1.1.1` for `version = "1.1.1"`.
 
 ## Icon
 
