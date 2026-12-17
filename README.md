@@ -102,6 +102,51 @@ SDK 归档及 `.sha256`，校验后解压到任意目录，再把该 SDK 根目�
   `Tools` 菜单手动检查。
 - 当前插件将 LSP4IJ 作为必需依赖；离线安装插件时也需要同时安装 LSP4IJ。
 
+## 发布与 CI
+
+`.github/workflows/release.yml` 在推送 `v*` tag 时运行，会自动：
+
+1. 校验 tag 与 `build.gradle.kts` 中的插件版本一致；
+2. 运行单元测试并构建插件 zip；
+3. 创建（或更新）对应 tag 的 GitHub Release 并上传插件 zip；
+4. 使用 `publishPlugin` 签名并发布到 JetBrains Marketplace。
+
+### 需要手动配置的 GitHub Actions secrets
+
+仓库中不保存任何 token、私钥或证书；请到 GitHub 仓库的
+`Settings | Secrets and variables | Actions` 中添加：
+
+| Secret | 用途 |
+|---|---|
+| `PUBLISH_TOKEN` | JetBrains Marketplace 的永久个人访问 token |
+| `CERTIFICATE_CHAIN` | 插件签名证书链 |
+| `PRIVATE_KEY` | 插件签名私钥 |
+| `PRIVATE_KEY_PASSWORD` | 私钥密码 |
+
+签名需要 `CERTIFICATE_CHAIN`、`PRIVATE_KEY`、`PRIVATE_KEY_PASSWORD`，因为
+`publishPlugin` 依赖 `signPlugin`。token 可在
+[JetBrains Marketplace 的 My Tokens](https://plugins.jetbrains.com/author/me/tokens) 生成。
+
+> **首次发布**：JetBrains Marketplace 要求第一次上传必须手动完成。请先在
+> [JetBrains Marketplace](https://plugins.jetbrains.com) 创建插件条目并手动上传首次构建的
+> `build/distributions/tjs2-<version>.zip`。之后推送同版本 tag 时 CI 才能通过
+> `publishPlugin` 自动发布后续版本。
+
+发布新版本时，先更新 `build.gradle.kts` 中的 `version` 并提交，然后：
+
+```powershell
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+tag 版本必须与 `version` 完全一致（例如 `v1.1.0` 对应 `version = "1.1.0"`）。
+
+## 图标
+
+插件图标取自 [krkr2](https://github.com/2468785842/krkr2/tree/dev/branding) 的
+`branding/kk-small.svg`（粉蓝交叠双 k 小尺寸版），按 IntelliJ 插件图标规格
+`40×40` 内嵌在 `src/main/resources/META-INF/pluginIcon.svg`。
+
 ## 开发与验证
 
 ```powershell
