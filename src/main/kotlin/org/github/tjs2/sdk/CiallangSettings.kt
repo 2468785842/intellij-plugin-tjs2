@@ -4,10 +4,13 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.PersistentStateComponent
 import com.intellij.openapi.components.State
 import com.intellij.openapi.components.Storage
+import org.github.tjs2.CiallangBundle
 
-enum class CiallangChannel(val key: String, val displayName: String) {
-    STABLE("stable", "正式版"),
-    PRERELEASE("prerelease", "预览版");
+enum class CiallangChannel(val key: String) {
+    STABLE("stable"),
+    PRERELEASE("prerelease");
+
+    val displayName: String get() = CiallangBundle.message("channel.$key")
 
     override fun toString(): String = displayName
 

@@ -4,6 +4,7 @@ import com.intellij.execution.configurations.GeneralCommandLine
 import com.intellij.openapi.project.Project
 import com.redhat.devtools.lsp4ij.server.CannotStartProcessException
 import com.redhat.devtools.lsp4ij.server.OSProcessStreamConnectionProvider
+import org.github.tjs2.CiallangBundle
 import org.github.tjs2.sdk.CiallangSdkException
 import org.github.tjs2.sdk.CiallangSdkService
 import java.nio.charset.StandardCharsets
@@ -15,7 +16,7 @@ class CiallangLanguageServer(private val project: Project) : OSProcessStreamConn
         val sdk = try {
             CiallangSdkService.getInstance().ensureSdkForServerStart(project)
         } catch (e: CiallangSdkException) {
-            throw CannotStartProcessException(e.message ?: "无法准备 Ciallang SDK")
+            throw CannotStartProcessException(e.message ?: CiallangBundle.message("lsp.startFailed"))
         }
 
         val commandLine = GeneralCommandLine(sdk.serverPath.toString())

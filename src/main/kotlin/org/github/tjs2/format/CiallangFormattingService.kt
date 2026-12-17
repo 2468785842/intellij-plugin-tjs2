@@ -10,6 +10,7 @@ import com.intellij.formatting.service.AsyncFormattingRequest
 import com.intellij.formatting.service.FormattingService
 import com.intellij.psi.PsiFile
 import org.github.tjs2.TJS2File
+import org.github.tjs2.CiallangBundle
 import org.github.tjs2.sdk.CiallangSdkService
 import org.github.tjs2.sdk.CiallangSettings
 import org.github.tjs2.sdk.SdkLookup
@@ -42,7 +43,7 @@ class CiallangFormattingService : AsyncDocumentFormattingService() {
             is SdkLookup.Ready -> lookup.sdk
             is SdkLookup.InvalidCustom -> return errorTask(
                 request,
-                "自定义 SDK 路径无效：${lookup.path}。${lookup.reason}。",
+                CiallangBundle.message("format.error.invalidCustom", lookup.path, lookup.reason),
             )
             is SdkLookup.UnsupportedPlatform -> return errorTask(request, lookup.message)
             SdkLookup.NotInstalled -> {
@@ -50,12 +51,12 @@ class CiallangFormattingService : AsyncDocumentFormattingService() {
                     service.checkForUpdatesNow(project)
                     return errorTask(
                         request,
-                        "Ciallang SDK 尚未安装，已开始下载；下载完成后请重试格式化。",
+                        CiallangBundle.message("format.error.notInstalledDownloading"),
                     )
                 } else {
                     return errorTask(
                         request,
-                        "未安装 Ciallang SDK，且已关闭自动下载。请在 Ciallang 设置中指定 SDK 路径。",
+                        CiallangBundle.message("format.error.notInstalled"),
                     )
                 }
             }
@@ -81,7 +82,7 @@ class CiallangFormattingService : AsyncDocumentFormattingService() {
             override fun run() {
                 // AsyncDocumentFormattingService ignores request.onError() before the task is
                 // RUNNING, so deferred errors must be reported from run().
-                request.onError("Ciallang 格式化", message)
+                request.onError(CiallangBundle.message("title.formatting"), message)
             }
 
             override fun cancel(): Boolean = true
@@ -107,7 +108,10 @@ class CiallangFormattingService : AsyncDocumentFormattingService() {
                 OSProcessHandler(commandLine)
             } catch (e: ExecutionException) {
                 if (completed.compareAndSet(false, true)) {
-                    request.onError("Ciallang 格式化", "无法启动 cial-fmt：${e.message ?: e.javaClass.simpleName}")
+                    request.onError(
+                        CiallangBundle.message("title.formatting"),
+                        CiallangBundle.message("format.error.startFailed", e.message ?: e.javaClass.simpleName),
+                    )
                 }
                 return
             }
@@ -127,9 +131,9 @@ class CiallangFormattingService : AsyncDocumentFormattingService() {
                         request.onTextReady(output.stdout)
                     } else {
                         val detail = output.stderr.trim().ifEmpty {
-                            "cial-fmt 退出码 ${event.exitCode}"
+                            CiallangBundle.message("format.error.exitCode", event.exitCode)
                         }
-                        request.onError("Ciallang 格式化", detail.take(4000))
+                        request.onError(CiallangBundle.message("title.formatting"), detail.take(4000))
                     }
                 }
             })
@@ -138,8 +142,8 @@ class CiallangFormattingService : AsyncDocumentFormattingService() {
                 if (completed.compareAndSet(false, true)) {
                     processHandler.destroyProcess()
                     request.onError(
-                        "Ciallang 格式化",
-                        "cial-fmt 超过 ${timeout.seconds} 秒未返回，已终止。",
+                        CiallangBundle.message("title.formatting"),
+                        CiallangBundle.message("format.error.timeout", timeout.seconds),
                     )
                 }
             }, timeout.toMillis(), TimeUnit.MILLISECONDS)
@@ -154,7 +158,13 @@ class CiallangFormattingService : AsyncDocumentFormattingService() {
                 } catch (e: IOException) {
                     processHandler.destroyProcess()
                     if (completed.compareAndSet(false, true) && !canceled.get()) {
-                        request.onError("Ciallang 格式化", "写入 cial-fmt 输入失败：${e.message ?: "I/O 错误"}")
+                        request.onError(
+                            CiallangBundle.message("title.formatting"),
+                            CiallangBundle.message(
+                                "format.error.stdinFailed",
+                                e.message ?: CiallangBundle.message("format.error.ioError"),
+                            ),
+                        )
                     }
                 }
             }, "Ciallang Formatter Input").apply {

@@ -5,6 +5,7 @@ import com.google.gson.JsonParseException
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.util.net.HttpConfigurable
+import org.github.tjs2.CiallangBundle
 import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
@@ -49,7 +50,7 @@ class CiallangReleaseClient(
         target: CiallangTarget,
         indicator: ProgressIndicator? = null,
     ): CiallangReleaseCandidate {
-        indicator?.text = "正在查询 Ciallang 最新发布…"
+        indicator?.text = CiallangBundle.message("release.querying")
         val releases = fetchReleases()
         var best: CiallangReleaseCandidate? = null
         for (release in releases) {
@@ -61,8 +62,11 @@ class CiallangReleaseClient(
             if (best == null || candidate.version > best.version) best = candidate
         }
         return best ?: throw CiallangSdkException(
-            "没有找到支持 ${target.platform.buildInfoSystem}/${target.arch.assetKey} 的 " +
-                "${channel.displayName} Ciallang SDK 发布"
+            CiallangBundle.message(
+                "release.noneFound",
+                "${target.platform.buildInfoSystem}/${target.arch.assetKey}",
+                channel.displayName,
+            ),
         )
     }
 
@@ -78,7 +82,9 @@ class CiallangReleaseClient(
             val response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream())
             response.body().use { input ->
                 if (response.statusCode() != 200) {
-                    throw CiallangSdkException("下载 SDK 校验文件失败：HTTP ${response.statusCode()}")
+                    throw CiallangSdkException(
+                        CiallangBundle.message("release.checksumHttp", response.statusCode()),
+                    )
                 }
                 val bytes = readLimited(input, 4096, checkCanceled)
                 String(bytes, StandardCharsets.UTF_8)
@@ -86,7 +92,10 @@ class CiallangReleaseClient(
         } catch (e: CiallangSdkException) {
             throw e
         } catch (e: IOException) {
-            throw CiallangSdkException("无法下载 SDK 校验文件：${e.message ?: e.javaClass.simpleName}", e)
+            throw CiallangSdkException(
+                CiallangBundle.message("release.checksumFailed", e.message ?: e.javaClass.simpleName),
+                e,
+            )
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             throw ProcessCanceledException(e)
@@ -100,7 +109,7 @@ class CiallangReleaseClient(
         checkCanceled: () -> Unit = {},
     ) {
         if (asset.size > CiallangArchive.MAX_ARCHIVE_BYTES) {
-            throw CiallangSdkException("SDK 归档大小超出限制")
+            throw CiallangSdkException(CiallangBundle.message("release.archiveTooLarge"))
         }
         val uri = validateDownloadUri(asset.downloadUrl, asset.name)
         val request = HttpRequest.newBuilder(uri)
@@ -109,17 +118,19 @@ class CiallangReleaseClient(
             .header("Accept", "application/octet-stream")
             .GET()
             .build()
-        indicator?.text = "正在下载 ${asset.name}"
+        indicator?.text = CiallangBundle.message("release.downloading", asset.name)
         indicator?.isIndeterminate = false
         try {
             val response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream())
             response.body().use { input ->
                 if (response.statusCode() != 200) {
-                    throw CiallangSdkException("下载 SDK 失败：HTTP ${response.statusCode()}")
+                    throw CiallangSdkException(
+                        CiallangBundle.message("release.downloadHttp", response.statusCode()),
+                    )
                 }
                 val total = response.headers().firstValueAsLong("Content-Length").orElse(asset.size)
                 if (total > CiallangArchive.MAX_ARCHIVE_BYTES) {
-                    throw CiallangSdkException("SDK 归档大小超出限制")
+                    throw CiallangSdkException(CiallangBundle.message("release.archiveTooLarge"))
                 }
                 Files.createDirectories(destination.parent)
                 Files.newOutputStream(
@@ -136,7 +147,7 @@ class CiallangReleaseClient(
                         if (read < 0) break
                         written += read
                         if (written > CiallangArchive.MAX_ARCHIVE_BYTES) {
-                            throw CiallangSdkException("SDK 归档大小超出限制")
+                            throw CiallangSdkException(CiallangBundle.message("release.archiveTooLarge"))
                         }
                         output.write(buffer, 0, read)
                         indicator?.fraction = (written.toDouble() / total.coerceAtLeast(1L).toDouble())
@@ -146,7 +157,10 @@ class CiallangReleaseClient(
         } catch (e: CiallangSdkException) {
             throw e
         } catch (e: IOException) {
-            throw CiallangSdkException("下载 SDK 失败：${e.message ?: e.javaClass.simpleName}", e)
+            throw CiallangSdkException(
+                CiallangBundle.message("release.downloadFailed", e.message ?: e.javaClass.simpleName),
+                e,
+            )
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             throw ProcessCanceledException(e)
@@ -165,23 +179,26 @@ class CiallangReleaseClient(
         val response = try {
             httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
         } catch (e: IOException) {
-            throw CiallangSdkException("无法连接 GitHub 查询 Ciallang 发布：${e.message ?: e.javaClass.simpleName}", e)
+            throw CiallangSdkException(
+                CiallangBundle.message("release.connectFailed", e.message ?: e.javaClass.simpleName),
+                e,
+            )
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             throw ProcessCanceledException(e)
         }
         if (response.statusCode() != 200) {
             val reason = when (response.statusCode()) {
-                401, 403, 429 -> "GitHub API 访问受限，请稍后重试，或设置 GITHUB_TOKEN/GH_TOKEN"
-                404 -> "未找到 Ciallang 仓库或发布"
-                else -> "GitHub API 返回 HTTP ${response.statusCode()}"
+                401, 403, 429 -> CiallangBundle.message("release.rateLimit")
+                404 -> CiallangBundle.message("release.notFound")
+                else -> CiallangBundle.message("release.apiHttp", response.statusCode())
             }
             throw CiallangSdkException(reason)
         }
         val parsed = try {
             gson.fromJson(response.body(), Array<ApiRelease>::class.java)?.toList() ?: emptyList()
         } catch (e: JsonParseException) {
-            throw CiallangSdkException("无法解析 GitHub Release 信息", e)
+            throw CiallangSdkException(CiallangBundle.message("release.parseFailed"), e)
         }
         return parsed.mapNotNull { api ->
             if (api.draft) return@mapNotNull null
@@ -202,12 +219,12 @@ class CiallangReleaseClient(
         val uri = try {
             URI.create(url)
         } catch (e: IllegalArgumentException) {
-            throw CiallangSdkException("SDK 附件地址无效：$name", e)
+            throw CiallangSdkException(CiallangBundle.message("release.invalidAssetUrl", name), e)
         }
         val host = uri.host?.lowercase().orEmpty()
         val allowed = uri.scheme == "https" &&
             (host == "github.com" || host == "api.github.com" || host.endsWith(".githubusercontent.com"))
-        if (!allowed) throw CiallangSdkException("SDK 附件必须从 GitHub 的 HTTPS 地址下载")
+        if (!allowed) throw CiallangSdkException(CiallangBundle.message("release.untrustedAssetUrl"))
         return uri
     }
 
@@ -220,7 +237,7 @@ class CiallangReleaseClient(
             val read = input.read(buffer)
             if (read < 0) break
             total += read
-            if (total > limit) throw CiallangSdkException("SDK 校验文件过大")
+            if (total > limit) throw CiallangSdkException(CiallangBundle.message("release.checksumTooLarge"))
             output.write(buffer, 0, read)
         }
         return output.toByteArray()

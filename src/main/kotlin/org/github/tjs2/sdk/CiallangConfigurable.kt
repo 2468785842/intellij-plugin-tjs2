@@ -9,6 +9,7 @@ import com.intellij.ui.JBIntSpinner
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.FormBuilder
+import org.github.tjs2.CiallangBundle
 import org.github.tjs2.lsp.CiallangServerControl
 import java.awt.FlowLayout
 import javax.swing.JButton
@@ -19,10 +20,10 @@ import javax.swing.JPanel
 class CiallangConfigurable : Configurable {
     private var panel: JPanel? = null
     private val sdkPathField = TextFieldWithBrowseButton()
-    private val autoDownloadCheck = JBCheckBox("首次需要时自动下载缺失的 Ciallang SDK")
-    private val autoUpdateCheck = JBCheckBox("每个 IDE 会话首次打开 TJS 文件时检查并安装更新")
+    private val autoDownloadCheck = JBCheckBox(CiallangBundle.message("settings.autoDownload"))
+    private val autoUpdateCheck = JBCheckBox(CiallangBundle.message("settings.autoUpdate"))
     private val channelCombo = JComboBox(CiallangChannel.entries.toTypedArray())
-    private val formattingEnabledCheck = JBCheckBox("启用 cial-fmt 代码格式化（Reformat Code）")
+    private val formattingEnabledCheck = JBCheckBox(CiallangBundle.message("settings.formattingEnabled"))
     private val indentWidthSpinner = JBIntSpinner(4, 1, 16)
     private val statusLabel = JBLabel()
 
@@ -36,11 +37,11 @@ class CiallangConfigurable : Configurable {
             FileChooserDescriptorFactory.createSingleFolderDescriptor(),
         )
 
-        val downloadButton = JButton("下载/更新 SDK")
+        val downloadButton = JButton(CiallangBundle.message("settings.downloadButton"))
         downloadButton.addActionListener {
             apply()
             val project = CiallangActionProjects.active()
-            statusLabel.text = "正在检查 Ciallang SDK…"
+            statusLabel.text = CiallangBundle.message("settings.checking")
             val future = CiallangDownloadSdkAction.trigger(project)
             future.whenComplete { _, _ ->
                 ApplicationManager.getApplication().invokeLater({
@@ -48,11 +49,15 @@ class CiallangConfigurable : Configurable {
                 }, ModalityState.any())
             }
         }
-        val restartButton = JButton("重启语言服务器")
+        val restartButton = JButton(CiallangBundle.message("settings.restartButton"))
         restartButton.addActionListener {
             val project = CiallangActionProjects.active()
             if (project == null) {
-                CiallangNotifications.warning(null, "Ciallang", "请先打开一个项目。")
+                CiallangNotifications.warning(
+                    null,
+                    CiallangBundle.message("title.sdk"),
+                    CiallangBundle.message("warning.noProject"),
+                )
             } else {
                 CiallangServerControl.restart(project)
             }
@@ -63,17 +68,17 @@ class CiallangConfigurable : Configurable {
         }
 
         val form = FormBuilder.createFormBuilder()
-            .addComponent(JBLabel("<html><b>Ciallang SDK</b></html>"))
-            .addLabeledComponent("SDK 路径：", sdkPathField)
-            .addComponent(JBLabel("留空时使用自动安装的 SDK。手动路径需为绝对路径，并包含 bin/cial-lsp、bin/cial-fmt 与系统声明。"))
+            .addComponent(JBLabel(CiallangBundle.message("settings.sdk.header")))
+            .addLabeledComponent(CiallangBundle.message("settings.sdkPath.label"), sdkPathField)
+            .addComponent(JBLabel(CiallangBundle.message("settings.sdkPath.hint")))
             .addComponent(autoDownloadCheck)
             .addComponent(autoUpdateCheck)
-            .addLabeledComponent("更新通道：", channelCombo)
+            .addLabeledComponent(CiallangBundle.message("settings.channel.label"), channelCombo)
             .addVerticalGap(12)
-            .addComponent(JBLabel("<html><b>格式化</b></html>"))
+            .addComponent(JBLabel(CiallangBundle.message("settings.formatting.header")))
             .addComponent(formattingEnabledCheck)
-            .addLabeledComponent("缩进宽度（空格）：", indentWidthSpinner)
-            .addComponent(JBLabel("cial-fmt 仅支持空格缩进与整文件格式化；格式化失败会在通知中显示其诊断。"))
+            .addLabeledComponent(CiallangBundle.message("settings.indent.label"), indentWidthSpinner)
+            .addComponent(JBLabel(CiallangBundle.message("settings.indent.hint")))
             .addVerticalGap(12)
             .addComponent(statusLabel)
             .addComponent(buttonPanel)
@@ -122,6 +127,6 @@ class CiallangConfigurable : Configurable {
 
     private fun statusText(): String {
         val service = CiallangSdkService.getInstance()
-        return "当前 SDK：${service.installedVersionDescription()}　　自动安装目录：${service.managedSdkRoot}"
+        return CiallangBundle.message("settings.status", service.installedVersionDescription(), service.managedSdkRoot)
     }
 }

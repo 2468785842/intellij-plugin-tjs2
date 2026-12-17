@@ -13,8 +13,8 @@
     <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
          Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        TJS2 脚本语言支持：语法高亮、解析、Ciallang Language Server 与 cial-fmt 格式化。<br>
-        <em>tvp tjs2 scripts support</em>
+        TJS2 language support: syntax highlighting, parsing, Ciallang Language Server, and cial-fmt formatting.<br>
+        <em>TVP TJS2 script support</em>
     ]]></description>
 
     <!-- Product and plugin compatibility requirements.
@@ -22,6 +22,8 @@
     <depends>com.intellij.modules.platform</depends>
     <depends>com.intellij.modules.lang</depends>
     <depends>com.redhat.devtools.lsp4ij</depends>
+
+    <resource-bundle>messages.CiallangBundle</resource-bundle>
 
     <!-- Extension points defined by the plugin.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
@@ -68,19 +70,15 @@
                 languageId="ciallang"/>
     </extensions>
 
-    <actions>
+    <actions resource-bundle="messages.CiallangBundle">
         <action
                 id="Ciallang.DownloadSdk"
-                class="org.github.tjs2.sdk.CiallangDownloadSdkAction"
-                text="下载/更新 Ciallang SDK"
-                description="从 GitHub Release 下载并校验最新 Ciallang SDK">
+                class="org.github.tjs2.sdk.CiallangDownloadSdkAction">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
         <action
                 id="Ciallang.RestartServer"
-                class="org.github.tjs2.sdk.CiallangRestartServerAction"
-                text="重启 Ciallang Language Server"
-                description="使用当前 SDK 重启 Ciallang 语言服务器">
+                class="org.github.tjs2.sdk.CiallangRestartServerAction">
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </action>
     </actions>

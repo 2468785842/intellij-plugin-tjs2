@@ -7,6 +7,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.Project
+import org.github.tjs2.CiallangBundle
 import org.github.tjs2.lsp.CiallangServerControl
 
 object CiallangNotifications {
@@ -26,7 +27,7 @@ object CiallangNotifications {
                 .getNotificationGroup(GROUP_ID)
                 .createNotification(title, content, NotificationType.ERROR)
             if (settings) {
-                notification.addAction(NotificationAction.createSimple("打开 Ciallang 设置") {
+                notification.addAction(NotificationAction.createSimple(CiallangBundle.message("notification.openSettings")) {
                     ShowSettingsUtil.getInstance().showSettingsDialog(project, CiallangConfigurable::class.java)
                 })
             }
@@ -39,16 +40,16 @@ object CiallangNotifications {
             val notification = NotificationGroupManager.getInstance()
                 .getNotificationGroup(GROUP_ID)
                 .createNotification(
-                    "Ciallang SDK",
+                    CiallangBundle.message("title.sdk"),
                     if (previousVersion == null) {
-                        "Ciallang SDK $version 已下载、校验并安装。"
+                        CiallangBundle.message("notification.installed", version)
                     } else {
-                        "Ciallang SDK 已从 $previousVersion 更新到 $version；重启 Ciallang 语言服务器后生效。"
+                        CiallangBundle.message("notification.updated", previousVersion, version)
                     },
                     NotificationType.INFORMATION,
                 )
             if (previousVersion != null && project != null) {
-                notification.addAction(NotificationAction.createSimple("重启语言服务器") {
+                notification.addAction(NotificationAction.createSimple(CiallangBundle.message("notification.restartServer")) {
                     CiallangServerControl.restart(project)
                 })
             }

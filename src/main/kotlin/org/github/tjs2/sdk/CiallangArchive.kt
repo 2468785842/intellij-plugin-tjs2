@@ -1,5 +1,6 @@
 package org.github.tjs2.sdk
 
+import org.github.tjs2.CiallangBundle
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import java.io.InputStream
 import java.io.OutputStream
@@ -29,15 +30,17 @@ object CiallangArchive {
         checkCanceled: () -> Unit = {},
     ) {
         val match = checksumPattern.find(checksumText)
-            ?: throw CiallangSdkException("SDK 校验文件格式无效")
+            ?: throw CiallangSdkException(CiallangBundle.message("archive.invalidChecksumFile"))
         val expectedHash = match.groupValues[1].lowercase()
         val fileName = match.groupValues[2].trim()
         if (fileName != expectedName) {
-            throw CiallangSdkException("SDK 校验文件对应的是 $fileName，而不是 $expectedName")
+            throw CiallangSdkException(
+                CiallangBundle.message("archive.checksumNameMismatch", fileName, expectedName),
+            )
         }
         val actualHash = sha256(archive, checkCanceled)
         if (actualHash != expectedHash) {
-            throw CiallangSdkException("SDK SHA-256 校验失败")
+            throw CiallangSdkException(CiallangBundle.message("archive.checksumFailed"))
         }
     }
 
@@ -88,7 +91,9 @@ object CiallangArchive {
             val enumeration = zip.entries()
             while (enumeration.hasMoreElements()) {
                 checkCanceled()
-                if (++entries > MAX_ENTRIES) throw CiallangSdkException("SDK 归档文件数量超出限制")
+                if (++entries > MAX_ENTRIES) {
+                    throw CiallangSdkException(CiallangBundle.message("archive.tooManyEntries"))
+                }
                 val entry = enumeration.nextElement()
                 val target = safeTarget(root, entry.name)
                 if (entry.isDirectory) {
@@ -112,7 +117,9 @@ object CiallangArchive {
                 while (true) {
                     checkCanceled()
                     val entry = tar.nextEntry ?: break
-                    if (++entries > MAX_ENTRIES) throw CiallangSdkException("SDK 归档文件数量超出限制")
+                    if (++entries > MAX_ENTRIES) {
+                        throw CiallangSdkException(CiallangBundle.message("archive.tooManyEntries"))
+                    }
                     val target = safeTarget(root, entry.name)
                     if (entry.isDirectory) {
                         Files.createDirectories(target)
@@ -121,10 +128,10 @@ object CiallangArchive {
                     if (entry.isSymbolicLink || entry.isLink || entry.isCharacterDevice ||
                         entry.isBlockDevice || entry.isFIFO || !entry.isFile
                     ) {
-                        throw CiallangSdkException("SDK 归档不允许链接或特殊文件")
+                        throw CiallangSdkException(CiallangBundle.message("archive.unsupportedEntry"))
                     }
                     if (entry.size > MAX_EXTRACTED_BYTES) {
-                        throw CiallangSdkException("SDK 解压大小超出限制")
+                        throw CiallangSdkException(CiallangBundle.message("archive.tooLarge"))
                     }
                     Files.createDirectories(target.parent)
                     total = writeLimited(tar, target, total, checkCanceled)
@@ -160,7 +167,7 @@ object CiallangArchive {
             if (read < 0) break
             total += read
             if (total > MAX_EXTRACTED_BYTES) {
-                throw CiallangSdkException("SDK 解压大小超出限制")
+                throw CiallangSdkException(CiallangBundle.message("archive.tooLarge"))
             }
             output.write(buffer, 0, read)
         }
@@ -169,18 +176,18 @@ object CiallangArchive {
 
     private fun safeTarget(root: Path, name: String): Path {
         if (name.isEmpty() || name.contains('\u0000') || name.contains('\\') || name.contains(':')) {
-            throw CiallangSdkException("不安全的 SDK 归档路径：$name")
+            throw CiallangSdkException(CiallangBundle.message("archive.unsafePath", name))
         }
         if (name.startsWith('/')) {
-            throw CiallangSdkException("不安全的 SDK 归档路径：$name")
+            throw CiallangSdkException(CiallangBundle.message("archive.unsafePath", name))
         }
         val relative = Path.of(name)
         if (relative.isAbsolute || relative.any { it.toString() == ".." }) {
-            throw CiallangSdkException("不安全的 SDK 归档路径：$name")
+            throw CiallangSdkException(CiallangBundle.message("archive.unsafePath", name))
         }
         val target = root.resolve(relative).normalize()
         if (!target.startsWith(root)) {
-            throw CiallangSdkException("不安全的 SDK 归档路径：$name")
+            throw CiallangSdkException(CiallangBundle.message("archive.unsafePath", name))
         }
         return target
     }

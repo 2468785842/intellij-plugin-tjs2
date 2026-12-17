@@ -6,6 +6,7 @@ import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.Project
+import org.github.tjs2.CiallangBundle
 import java.io.IOException
 import java.nio.channels.FileChannel
 import java.nio.file.Files
@@ -51,14 +52,14 @@ class CiallangSdkService(
             val rawPath = try {
                 Path.of(custom)
             } catch (e: RuntimeException) {
-                return SdkLookup.InvalidCustom(Path.of("."), "路径格式无效")
+                return SdkLookup.InvalidCustom(Path.of("."), CiallangBundle.message("service.sdkPathInvalid"))
             }
             if (!rawPath.isAbsolute) {
-                return SdkLookup.InvalidCustom(rawPath, "SDK 路径必须为绝对路径")
+                return SdkLookup.InvalidCustom(rawPath, CiallangBundle.message("service.sdkPathMustBeAbsolute"))
             }
             val path = rawPath.normalize()
             if (target == null) {
-                return SdkLookup.UnsupportedPlatform("当前系统或架构不受 Ciallang SDK 自动下载支持")
+                return SdkLookup.UnsupportedPlatform(CiallangBundle.message("service.unsupportedPlatform"))
             }
             val sdk = readCiallangSdk(path, expectedTarget = target, custom = true)
             return if (sdk != null) {
@@ -66,24 +67,24 @@ class CiallangSdkService(
             } else {
                 SdkLookup.InvalidCustom(
                     path,
-                    "目录中缺少匹配当前平台的 bin/cial-lsp、bin/cial-fmt、系统声明或 build-info.json",
+                    CiallangBundle.message("service.customMissing"),
                 )
             }
         }
         if (target == null) {
-            return SdkLookup.UnsupportedPlatform(
-                "当前系统或架构不受 Ciallang SDK 自动下载支持；请在 Ciallang 设置中指定已有 SDK 路径"
-            )
+            return SdkLookup.UnsupportedPlatform(CiallangBundle.message("service.unsupportedPlatformHint"))
         }
         val sdk = store.loadManagedSdk()
         return if (sdk != null) SdkLookup.Ready(sdk) else SdkLookup.NotInstalled
     }
 
     fun installedVersionDescription(): String = when (val lookup = lookupCurrentSdk()) {
-        is SdkLookup.Ready -> lookup.sdk.version + if (lookup.sdk.custom) "（自定义路径）" else "（自动安装）"
-        is SdkLookup.InvalidCustom -> "自定义 SDK 路径无效"
-        is SdkLookup.UnsupportedPlatform -> "当前平台不支持自动下载"
-        SdkLookup.NotInstalled -> "未安装"
+        is SdkLookup.Ready -> lookup.sdk.version + " " + CiallangBundle.message(
+            if (lookup.sdk.custom) "status.custom" else "status.managed",
+        )
+        is SdkLookup.InvalidCustom -> CiallangBundle.message("status.invalidCustom")
+        is SdkLookup.UnsupportedPlatform -> CiallangBundle.message("status.unsupported")
+        SdkLookup.NotInstalled -> CiallangBundle.message("status.notInstalled")
     }
 
     fun resetAutoCheck() {
@@ -98,15 +99,14 @@ class CiallangSdkService(
         when (val lookup = lookupCurrentSdk()) {
             is SdkLookup.Ready -> return lookup.sdk
             is SdkLookup.InvalidCustom -> throw CiallangSdkException(
-                "自定义 Ciallang SDK 路径无效：${lookup.path}。${lookup.reason}。请在 Ciallang 设置中修正路径。"
+                CiallangBundle.message("error.invalidCustomPathHint", lookup.path, lookup.reason),
             )
             is SdkLookup.UnsupportedPlatform -> throw CiallangSdkException(lookup.message)
             SdkLookup.NotInstalled -> Unit
         }
         if (!settings.state.autoDownload) {
             throw CiallangSdkException(
-                "未安装 Ciallang SDK，且已关闭自动下载。请运行 Tools | 下载/更新 Ciallang SDK，" +
-                    "或在 Settings | Languages & Frameworks | Ciallang 中设置 SDK 路径。"
+                CiallangBundle.message("service.notInstalledAndDisabled"),
             )
         }
         val future = startUpdate(project, forceCheck = true, ensurePresent = true)
@@ -140,11 +140,24 @@ class CiallangSdkService(
             if (error != null) {
                 if (error is ProcessCanceledException || error is CancellationException) return@whenComplete
                 val message = error.cause?.message ?: error.message ?: error.javaClass.simpleName
-                CiallangNotifications.error(project, "Ciallang SDK 更新失败", message)
+                CiallangNotifications.error(
+                    project,
+                    CiallangBundle.message("title.sdkUpdateFailed"),
+                    message,
+                )
             } else if (result is SdkUpdateResult.Failed) {
-                CiallangNotifications.error(project, "Ciallang SDK 更新失败", result.message)
+                CiallangNotifications.error(
+                    project,
+                    CiallangBundle.message("title.sdkUpdateFailed"),
+                    result.message,
+                )
             } else if (result is SdkUpdateResult.Unsupported) {
-                CiallangNotifications.error(project, "Ciallang SDK 不可用", result.message, settings = false)
+                CiallangNotifications.error(
+                    project,
+                    CiallangBundle.message("title.sdkUnavailable"),
+                    result.message,
+                    settings = false,
+                )
             }
         }
         return future
@@ -157,7 +170,7 @@ class CiallangSdkService(
     ): CompletableFuture<SdkUpdateResult> {
         synchronized(updateLock) {
             updateFuture?.takeIf { !it.isDone }?.let { return it }
-            val future = runTask(project, "Ciallang SDK") { indicator ->
+            val future = runTask(project, CiallangBundle.message("title.sdk")) { indicator ->
                 performUpdate(project, indicator, forceCheck, ensurePresent)
             }
             updateFuture = future
@@ -181,33 +194,33 @@ class CiallangSdkService(
         when (lookup) {
             is SdkLookup.Ready -> current = lookup.sdk
             is SdkLookup.InvalidCustom -> return SdkUpdateResult.Failed(
-                "自定义 Ciallang SDK 路径无效：${lookup.path}。${lookup.reason}。"
+                CiallangBundle.message("error.invalidCustomPath", lookup.path, lookup.reason),
             )
             is SdkLookup.UnsupportedPlatform -> return SdkUpdateResult.Unsupported(lookup.message)
             SdkLookup.NotInstalled -> current = null
         }
 
         if (current?.custom == true) {
-            return SdkUpdateResult.Disabled("当前使用自定义 Ciallang SDK 路径，自动下载/更新已停用。")
+            return SdkUpdateResult.Disabled(CiallangBundle.message("service.customDownloadDisabled"))
         }
         if (current == null) {
-            if (!ensurePresent) return SdkUpdateResult.Disabled("未安装 Ciallang SDK。")
+            if (!ensurePresent) return SdkUpdateResult.Disabled(CiallangBundle.message("service.notInstalled"))
         } else if (!forceCheck && !settings.state.autoUpdate) {
             return SdkUpdateResult.UpToDate(current, current.version)
         }
 
         val target = CiallangTarget.current()
-            ?: return SdkUpdateResult.Unsupported("当前系统或架构不受 Ciallang SDK 自动下载支持。")
+            ?: return SdkUpdateResult.Unsupported(CiallangBundle.message("service.unsupportedPlatform"))
         val channel = settings.channel
         val candidate = try {
             client.latestRelease(channel, target, indicator)
         } catch (e: CiallangSdkException) {
-            return SdkUpdateResult.Failed(e.message ?: "无法查询 Ciallang 发布", e)
+            return SdkUpdateResult.Failed(e.message ?: CiallangBundle.message("service.queryFailed"), e)
         }
 
         val currentVersion = current?.let { CiallangVersion.parse(it.version) }
         if (currentVersion != null && currentVersion >= candidate.version) {
-            indicator.text = "Ciallang SDK ${current.version} 已是最新"
+            indicator.text = CiallangBundle.message("service.upToDate", current.version)
             return SdkUpdateResult.UpToDate(current, candidate.version.toString())
         }
 
@@ -240,13 +253,13 @@ class CiallangSdkService(
             client.download(candidate.archive, archive, indicator) { indicator.checkCanceled() }
 
             indicator.isIndeterminate = true
-            indicator.text = "正在校验 Ciallang SDK $version"
+            indicator.text = CiallangBundle.message("service.verify", version)
             val checksum = client.readChecksum(candidate.checksum) { indicator.checkCanceled() }
             CiallangArchive.verifyChecksum(archive, checksum, candidate.archive.name) {
                 indicator.checkCanceled()
             }
 
-            indicator.text = "正在解压 Ciallang SDK $version"
+            indicator.text = CiallangBundle.message("service.extract", version)
             val extractDirectory = temporary.resolve("extract")
             CiallangArchive.extract(archive, extractDirectory, target.platform) {
                 indicator.checkCanceled()
@@ -258,7 +271,7 @@ class CiallangSdkService(
                 expectedVersion = version,
                 expectedPackageName = packageName,
             ) ?: throw CiallangSdkException(
-                "下载的 Ciallang SDK 不完整，或缺少 cial-lsp、cial-fmt、系统声明"
+                CiallangBundle.message("service.incomplete"),
             )
 
             val finalDirectory = store.installDirectory(packageName)
@@ -278,7 +291,7 @@ class CiallangSdkService(
                         deleteRecursively(finalDirectory)
                         if (Files.exists(finalDirectory)) {
                             throw CiallangSdkException(
-                                "无法替换目录 $finalDirectory；如果 Ciallang 语言服务器正在使用它，请关闭 IDE 后重试"
+                                CiallangBundle.message("service.replaceDirectory", finalDirectory),
                             )
                         }
                     }
@@ -289,21 +302,30 @@ class CiallangSdkService(
                     expectedTarget = target,
                     expectedVersion = version,
                     expectedPackageName = packageName,
-                ) ?: throw CiallangSdkException("Ciallang SDK 安装后校验失败")
+                ) ?: throw CiallangSdkException(CiallangBundle.message("service.installVerifyFailed"))
                 store.saveActive(verified)
                 verified
             }
-            indicator.text = "Ciallang SDK $version 已安装"
+            indicator.text = CiallangBundle.message("service.installed", version)
             notifyInstalledOnce(project, installed, previousVersion)
             return SdkUpdateResult.Installed(installed, previousVersion)
         } catch (e: ProcessCanceledException) {
             throw e
         } catch (e: CiallangSdkException) {
-            return SdkUpdateResult.Failed(e.message ?: "Ciallang SDK 安装失败", e)
+            return SdkUpdateResult.Failed(
+                e.message ?: CiallangBundle.message("service.installFailed", e.javaClass.simpleName),
+                e,
+            )
         } catch (e: IOException) {
-            return SdkUpdateResult.Failed("Ciallang SDK 安装失败：${e.message ?: e.javaClass.simpleName}", e)
+            return SdkUpdateResult.Failed(
+                CiallangBundle.message("service.installFailed", e.message ?: e.javaClass.simpleName),
+                e,
+            )
         } catch (e: RuntimeException) {
-            return SdkUpdateResult.Failed("Ciallang SDK 安装失败：${e.message ?: e.javaClass.simpleName}", e)
+            return SdkUpdateResult.Failed(
+                CiallangBundle.message("service.installFailed", e.message ?: e.javaClass.simpleName),
+                e,
+            )
         } finally {
             temporary?.let {
                 try {
@@ -329,13 +351,13 @@ class CiallangSdkService(
             future.get()
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
-            throw CiallangSdkException("下载 Ciallang SDK 被中断", e)
+            throw CiallangSdkException(CiallangBundle.message("service.downloadInterrupted"), e)
         } catch (e: CancellationException) {
-            throw CiallangSdkException("下载 Ciallang SDK 已取消", e)
+            throw CiallangSdkException(CiallangBundle.message("service.downloadCanceled"), e)
         } catch (e: ExecutionException) {
             val cause = e.cause
             if (cause is CiallangSdkException) throw cause
-            throw CiallangSdkException(cause?.message ?: "下载 Ciallang SDK 失败", cause)
+            throw CiallangSdkException(cause?.message ?: CiallangBundle.message("service.downloadFailed"), cause)
         }
     }
 

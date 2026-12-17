@@ -4,6 +4,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.project.Project
 import com.redhat.devtools.lsp4ij.LanguageServerManager
+import org.github.tjs2.CiallangBundle
 import org.github.tjs2.sdk.CiallangNotifications
 
 object CiallangServerControl {
@@ -17,7 +18,7 @@ object CiallangServerControl {
             } catch (e: RuntimeException) {
                 CiallangNotifications.error(
                     project,
-                    "无法重启 Ciallang 语言服务器",
+                    CiallangBundle.message("title.restartFailed"),
                     e.message ?: e.javaClass.simpleName,
                 )
             }

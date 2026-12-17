@@ -1,189 +1,209 @@
-# Tjs2 · IntelliJ IDEA 插件
+# Tjs2 · IntelliJ IDEA Plugin
 
-吉里吉里 / TVP TJS2 脚本语言支持。插件提供语法高亮与 PSI 解析，并通过 Ciallang 的
-`cial-lsp` 和 `cial-fmt` 提供补全、诊断、跳转与格式化，同时自动下载和更新官方 Ciallang SDK。
+TJS2 script language support for Kirikiri / TVP. The plugin provides syntax highlighting and PSI parsing,
+and integrates Ciallang's `cial-lsp` and `cial-fmt` for diagnostics, completion, navigation, formatting,
+and automatic SDK download and updates.
 
-## 功能
+## Features
 
-- TJS2 语法高亮、解析器和编辑基础能力（原有功能）。
-- **Ciallang Language Server**：打开 `.tjs` / `.d.tjs` 时自动启动 `cial-lsp`，提供
-  编译诊断、补全、悬停、跳转定义、文档符号和工作区符号。
-- **格式化**：通过 `cial-fmt` 接入 IntelliJ 的 Reformat Code，支持自定义空格缩进宽度。
-- **自动下载与更新 SDK**：首次使用时从官方 GitHub Release 下载；之后每个 IDE 会话首次
-  打开 TJS 文件时检查更新。下载后校验 SHA-256、检查归档内容，再原子安装。
-- **设置页**：`Settings | Languages & Frameworks | Ciallang`。
-- **操作入口**：`Tools | 下载/更新 Ciallang SDK`、
-  `Tools | 重启 Ciallang Language Server`。
+- TJS2 syntax highlighting, ANTLR-based parser, PSI, and basic editor integration.
+- **Ciallang Language Server**: starts `cial-lsp` for `.tjs` and `.d.tjs` files and provides
+  compiler diagnostics, completion, hover, go to definition, document symbols, and workspace symbols.
+- **Formatting**: integrates `cial-fmt` with IntelliJ's Reformat Code action and a configurable
+  space indent width.
+- **Automatic SDK download and updates**: downloads the official Ciallang SDK on first use and checks
+  for updates when the first TJS file is opened in each IDE session. Every archive is verified with
+  SHA-256 and validated before installation.
+- **Settings page**: `Settings | Languages & Frameworks | Ciallang`.
+- **Tools actions**: `Tools | Download/Update Ciallang SDK` and
+  `Tools | Restart Ciallang Language Server`.
+- **Localization**: English (default), Simplified Chinese, Japanese, and Korean UI resources.
 
-## 依赖与安装
+## Requirements and Installation
 
-- IntelliJ IDEA 2025.1 及以上；当前构建基于 IntelliJ IDEA Community 2025.2.2。
-- 需要 **LSP4IJ 0.30.3**（JetBrains Marketplace 插件）。请先安装或启用 LSP4IJ；
-  本插件在 `plugin.xml` 中声明了 `com.redhat.devtools.lsp4ij` 依赖。
-- 使用 Gradle 构建插件 zip：
+- IntelliJ IDEA 2025.1 or later; built against IntelliJ IDEA Community 2025.2.2.
+- **LSP4IJ 0.30.3** (JetBrains Marketplace plugin). Install or enable LSP4IJ first; this plugin
+  declares a dependency on `com.redhat.devtools.lsp4ij`.
+- Build the plugin ZIP with Gradle:
 
 ```powershell
 .\gradlew.bat buildPlugin
 ```
 
-产物位于 `build/distributions/tjs2-<version>.zip`，在 IDE 中通过
-`Settings | Plugins | Install Plugin from Disk…` 安装。
+The artifact is written to `build/distributions/tjs2-<version>.zip`. Install it in the IDE through
+`Settings | Plugins | Install Plugin from Disk...`.
 
-## 首次使用
+## First Use
 
-1. 确认已安装 LSP4IJ。
-2. 安装并启用本插件，打开包含 `.tjs` 文件的项目。
-3. 打开任意 TJS 文件。若没有可用 SDK，插件会在后台从 GitHub Release 下载当前通道的最新
-   正式版（默认 `0.1.0`），显示进度并在校验、安装后启动语言服务。
-4. 之后可以直接使用补全、跳转、悬停和诊断；`Code | Reformat Code` 会调用 `cial-fmt`。
-5. 若已安装的 SDK 有更新，插件会下载并提示“重启语言服务器”，服务器重启后使用新版本。
+1. Make sure LSP4IJ is installed and enabled.
+2. Install and enable this plugin, then open a project containing `.tjs` files.
+3. Open any TJS file. If no SDK is available, the plugin downloads the latest release for the
+   selected update channel in the background (0.1.0 stable by default), verifies and installs it,
+   and starts the language server.
+4. Completion, navigation, hover, diagnostics, and `Code | Reformat Code` are now available.
+5. When a newer SDK is installed, the plugin shows a notification with a Restart Language Server
+   action. The new version is used after the server restarts.
 
-无需手动配置声明目录：`cial-lsp` 会按安装布局读取
-`share/ciallang/declarations/*.d.tjs`，并自动发现工作区中的声明文件。
+No manual declaration directory setup is required: `cial-lsp` reads
+`share/ciallang/declarations/*.d.tjs` from the SDK layout and also discovers workspace declarations.
 
-## 设置
+## Settings
 
-`Settings | Languages & Frameworks | Ciallang` 提供：
+`Settings | Languages & Frameworks | Ciallang` provides:
 
-| 设置 | 行为 |
+| Setting | Behavior |
 |---|---|
-| SDK 路径 | 留空使用插件自动安装的 SDK；填写时优先使用该目录，且不再自动下载/更新 |
-| 首次需要时自动下载 | 没有 SDK 时自动下载当前通道最新包 |
-| 每个 IDE 会话首次打开 TJS 文件时检查并安装更新 | 已安装 SDK 时首次打开 TJS 文件触发一次更新检查 |
-| 更新通道 | `正式版`（默认，跳过 prerelease）或 `预览版`（包含 prerelease） |
-| 启用 cial-fmt 代码格式化 | 控制 Reformat Code 是否使用本插件 |
-| 缩进宽度（空格） | 传给 `cial-fmt --indent-width`，范围 1–16 |
+| SDK path | Leave empty to use the managed SDK. When set, this absolute path takes priority and automatic download/update is disabled. |
+| Automatically download the Ciallang SDK when it is missing | Downloads the latest SDK for the selected channel when no SDK is available. |
+| Check for and install SDK updates when the first TJS file is opened in each IDE session | Performs one update check per IDE session when an SDK is already installed. |
+| Update channel | `Stable` (default, skips prereleases) or `Preview` (includes prereleases). |
+| Enable cial-fmt code formatting (Reformat Code) | Controls whether Reformat Code uses this plugin's formatter. |
+| Indent width (spaces) | Passed to `cial-fmt --indent-width`, range 1-16. |
 
-自定义 SDK 路径必须为绝对路径，并包含当前平台的 `bin/cial-lsp[.exe]`、`bin/cial-fmt[.exe]`、
-`share/ciallang/declarations/` 和 `build-info.json`。使用自定义路径时，自动下载和自动更新
-不会覆盖该目录；手动点击“下载/更新 SDK”会提示自动更新已停用。
+A custom SDK path must be absolute and contain the current platform's `bin/cial-lsp[.exe]`,
+`bin/cial-fmt[.exe]`, `share/ciallang/declarations/`, and `build-info.json`. With a custom path,
+automatic download and updates never modify that directory; clicking Download/Update SDK reports
+that automatic updates are disabled.
 
-自动安装目录位于 IDE 系统目录下：
+The managed SDK is installed under the IDE system directory:
 
 ```text
 <IDE system path>/tjs2-sdk/
 ```
 
-其中保留已安装版本目录与 `current.json` 标记。更新只切换标记，不覆盖正在运行的服务器目录，
-因此正在使用的旧版本不会被删除或替换。
+It stores one directory per version plus a `current.json` marker. Updates switch the marker
+instead of replacing a version directory that a running server may still be using, so an older
+running SDK is never deleted or modified.
 
-## 自动下载与更新流程
+## Automatic Download and Update Flow
 
-1. 查询 `https://api.github.com/repos/2468785842/Ciallang/releases`。
-2. 按更新通道过滤，选择包含当前系统/架构附件的最高版本。
-3. 下载同名 `.sha256` 与归档；归档限制 256 MiB，先校验 SHA-256。
-4. 安全解压（限制条目数量/总大小，拒绝链接、特殊文件和路径穿越），检查
-   `build-info.json` 的版本、平台、架构与必需文件。
-5. 解压到同卷临时目录，完整校验后移动到版本目录并原子更新 `current.json`。
-6. 更新已安装 SDK 时提示重启语言服务器；服务器下一次启动使用新版本。
+1. Queries `https://api.github.com/repos/2468785842/Ciallang/releases`.
+2. Filters by the selected update channel and selects the highest version with a matching
+   system/architecture asset.
+3. Downloads the matching `.sha256` file and archive; archives are limited to 256 MiB and are
+   verified with SHA-256 first.
+4. Extracts safely (entry count and total size limits, no links, special files, or path traversal)
+   and validates `build-info.json`, the version, platform, architecture, and required files.
+5. Extracts into a temporary directory on the same volume, validates the installation, moves it
+   into the version directory, and atomically updates `current.json`.
+6. Prompts for a language server restart after an update; the next server start uses the new version.
 
-当前发布平台矩阵以 Ciallang Release 为准（Windows x64、Linux x64、macOS ARM64）。
-GitHub API 未认证请求有频率限制；如遇 403/429，可设置 `GITHUB_TOKEN` 或 `GH_TOKEN`
-环境变量后重启 IDE。下载使用的归档地址只接受 GitHub 的 HTTPS 地址。
+The supported release matrix follows Ciallang Releases (Windows x64, Linux x64, macOS ARM64).
+Unauthenticated GitHub API requests are rate-limited. If you receive HTTP 403/429, set the
+`GITHUB_TOKEN` or `GH_TOKEN` environment variable and restart the IDE. Archive downloads only
+accept GitHub HTTPS URLs.
 
-## 离线使用
+## Offline Use
 
-从 [Ciallang Releases](https://github.com/2468785842/Ciallang/releases) 下载对应平台的
-SDK 归档及 `.sha256`，校验后解压到任意目录，再把该 SDK 根目录填入“SDK 路径”。
-这样即使关闭联网也可以使用补全、诊断和格式化。
+Download the SDK archive and `.sha256` for your platform from
+[Ciallang Releases](https://github.com/2468785842/Ciallang/releases), verify the archive, and
+extract it to any directory. Set that SDK root as the SDK path in the plugin settings.
+Completion, diagnostics, and formatting then work without network access.
 
-## 格式化说明
+## Formatting Notes
 
-`cial-fmt` 只支持整文件格式化和空格缩进；当前不提供选区/片段格式化，也不支持 Tab 缩进。
-格式化通过标准输入/输出调用，不会在磁盘上生成临时源码文件。`cial-fmt` 返回非零退出码时，
-其 stderr 诊断会显示在 IDE 通知中，且不会改坏当前文档。
+`cial-fmt` supports whole-file formatting with spaces only; range formatting and tab indentation
+are not available. The plugin calls `cial-fmt` over standard input/output and does not create
+temporary source files on disk. When `cial-fmt` exits with a non-zero status, its stderr diagnostics
+are shown in an IDE notification and the current document is left unchanged.
 
-## 已知限制
+## Known Limitations
 
-- Ciallang 语言服务器目前不提供重命名、引用搜索、语义着色等能力，因此 IDE 中对应功能不可用。
-- 格式化仅支持整文件；`cial-fmt` 的缩进参数只接受空格宽度 1–16。
-- 自动下载依赖 GitHub Release 和网络；不支持的系统/架构需要手动构建并配置 SDK 路径。
-- 更新检查不是常驻轮询：每个 IDE 会话只在首次打开 TJS 文件时自动检查一次，也可随时从
-  `Tools` 菜单手动检查。
-- 当前插件将 LSP4IJ 作为必需依赖；离线安装插件时也需要同时安装 LSP4IJ。
+- The Ciallang language server does not currently provide rename, reference search, or semantic
+  highlighting, so those IDE features are unavailable.
+- Formatting is whole-file only; `cial-fmt` accepts a space indent width from 1 to 16.
+- Automatic downloads require GitHub Releases and network access. Unsupported platforms or
+  architectures require a manually built SDK and a custom SDK path.
+- Update checks are not a background poll. One automatic check runs when the first TJS file is
+  opened in each IDE session; use the Tools action to check manually at any time.
+- LSP4IJ is a required dependency; install it alongside this plugin for offline installations.
 
-## 发布与 CI
+## Release and CI
 
-`.github/workflows/release.yml` 在推送 `v*` tag 时运行，会自动：
+`.github/workflows/release.yml` runs when a `v*` tag is pushed. It:
 
-1. 校验 tag 与 `build.gradle.kts` 中的插件版本一致；
-2. 运行单元测试并构建插件 zip；
-3. 创建（或更新）对应 tag 的 GitHub Release 并上传插件 zip；
-4. 使用 `publishPlugin` 签名并发布到 JetBrains Marketplace。
+1. Verifies that the tag matches the plugin version in `build.gradle.kts`.
+2. Runs the unit tests and builds the plugin ZIP.
+3. Creates or updates the GitHub Release for that tag and uploads the plugin ZIP.
+4. Signs and publishes the plugin to JetBrains Marketplace with `publishPlugin`.
 
-### 需要手动配置的 GitHub Actions secrets
+### GitHub Actions Secrets
 
-仓库中不保存任何 token、私钥或证书；请到 GitHub 仓库的
-`Settings | Secrets and variables | Actions` 中添加：
+No token, private key, or certificate is stored in the repository. Configure these secrets under
+`Settings | Secrets and variables | Actions`:
 
-| Secret | 用途 |
+| Secret | Purpose |
 |---|---|
-| `PUBLISH_TOKEN` | JetBrains Marketplace 的永久个人访问 token |
-| `CERTIFICATE_CHAIN` | 插件签名证书链 |
-| `PRIVATE_KEY` | 插件签名私钥 |
-| `PRIVATE_KEY_PASSWORD` | 私钥密码 |
+| `PUBLISH_TOKEN` | JetBrains Marketplace permanent personal access token |
+| `CERTIFICATE_CHAIN` | Plugin signing certificate chain |
+| `PRIVATE_KEY` | Plugin signing private key |
+| `PRIVATE_KEY_PASSWORD` | Password for the signing private key |
 
-签名需要 `CERTIFICATE_CHAIN`、`PRIVATE_KEY`、`PRIVATE_KEY_PASSWORD`，因为
-`publishPlugin` 依赖 `signPlugin`。token 可在
-[JetBrains Marketplace 的 My Tokens](https://plugins.jetbrains.com/author/me/tokens) 生成。
+Signing requires `CERTIFICATE_CHAIN`, `PRIVATE_KEY`, and `PRIVATE_KEY_PASSWORD` because
+`publishPlugin` depends on `signPlugin`. Generate a token in
+[JetBrains Marketplace My Tokens](https://plugins.jetbrains.com/author/me/tokens).
 
-> **首次发布**：JetBrains Marketplace 要求第一次上传必须手动完成。请先在
-> [JetBrains Marketplace](https://plugins.jetbrains.com) 创建插件条目并手动上传首次构建的
-> `build/distributions/tjs2-<version>.zip`。之后推送同版本 tag 时 CI 才能通过
-> `publishPlugin` 自动发布后续版本。
+> **First publication**: JetBrains Marketplace requires the first upload to be done manually.
+> Create the plugin entry and manually upload the first `build/distributions/tjs2-<version>.zip`
+> in [JetBrains Marketplace](https://plugins.jetbrains.com) before CI can publish later versions
+> with `publishPlugin`.
 
-发布新版本时，先更新 `build.gradle.kts` 中的 `version` 并提交，然后：
+To publish a new version, update `version` in `build.gradle.kts`, commit the change, and push a
+matching tag:
 
 ```powershell
 git tag v1.1.0
 git push origin v1.1.0
 ```
 
-tag 版本必须与 `version` 完全一致（例如 `v1.1.0` 对应 `version = "1.1.0"`）。
+The tag must exactly match the version, for example `v1.1.0` for `version = "1.1.0"`.
 
-## 图标
+## Icon
 
-插件图标取自 [krkr2](https://github.com/2468785842/krkr2/tree/dev/branding) 的
-`branding/kk-small.svg`（粉蓝交叠双 k 小尺寸版），按 IntelliJ 插件图标规格
-`40×40` 内嵌在 `src/main/resources/META-INF/pluginIcon.svg`。
+The plugin icon is based on `branding/kk-small.svg` from
+[krkr2](https://github.com/2468785842/krkr2/tree/dev/branding) (the small pink-and-blue
+double-k mark) and is embedded as a 40x40 icon in
+`src/main/resources/META-INF/pluginIcon.svg`.
 
-## 开发与验证
+## Development and Verification
 
 ```powershell
-# 编译并运行单元测试
+# Compile and run unit tests
 .\gradlew.bat test
 
-# 构建插件 zip
+# Build the plugin ZIP
 .\gradlew.bat buildPlugin
 
-# 可选：真实下载当前平台正式版 SDK 并运行 cial-fmt / cial-lsp 握手
+# Optional: download the latest stable SDK for this platform and exercise cial-fmt / cial-lsp handshake
 $env:CIAL_INTEGRATION = '1'
 .\gradlew.bat test --tests 'org.github.tjs2.sdk.CiallangSdkIntegrationTest'
 Remove-Item Env:CIAL_INTEGRATION
 ```
 
-核心代码按职责划分：
+Core code is organized by responsibility:
 
-- `org.github.tjs2.sdk`：Release 查询、下载校验、归档解压、SDK 安装/更新、设置与操作。
-- `org.github.tjs2.lsp`：LSP4IJ 的 `LanguageServerFactory`、进程连接提供者和服务器重启。
-- `org.github.tjs2.format`：`AsyncDocumentFormattingService` 实现，调用 `cial-fmt`。
+- `org.github.tjs2.sdk`: release queries, download verification, archive extraction, SDK
+  installation/updates, settings, and actions.
+- `org.github.tjs2.lsp`: LSP4IJ `LanguageServerFactory`, process connection provider, and server restart.
+- `org.github.tjs2.format`: `AsyncDocumentFormattingService` implementation that invokes `cial-fmt`.
 
-### 构建环境注意事项
+### Build Environment Notes
 
-项目使用 Gradle wrapper 8.14.3。某些网络环境需要清除 Gradle 代理系统属性或改用可达的
-HTTPS 代理才能下载新依赖：
+The project uses Gradle wrapper 8.14.3. In some network environments you may need to clear Gradle
+proxy system properties or use a reachable HTTPS proxy to download new dependencies:
 
 ```powershell
 .\gradlew.bat test `
   "-Dhttps.proxyHost=" "-Dhttps.proxyPort=" "-Dhttp.proxyHost=" "-Dhttp.proxyPort="
 ```
 
-### 屏幕截图
+### Screenshots
 
-语法高亮、Ciallang LSP 悬停文档（`values.push`）与 Problems 面板中的编译诊断：
+Syntax highlighting, Ciallang LSP hover documentation for `values.push`, and compiler diagnostics
+in the Problems tool window:
 
-![Ciallang LSP 悬停文档与 Problems 诊断](pictures/screen-1.jpeg)
+![Ciallang LSP hover documentation and Problems diagnostics](pictures/screen-1.jpeg)
 
-成员补全：输入 `values.pu` 后由 `cial-lsp` 给出 `push` 补全及签名：
+Member completion: after typing `values.pu`, `cial-lsp` proposes `push` with its signature:
 
-![Ciallang LSP 成员补全](pictures/screen-2.jpeg)
+![Ciallang LSP member completion](pictures/screen-2.jpeg)

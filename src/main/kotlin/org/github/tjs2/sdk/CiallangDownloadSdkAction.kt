@@ -4,6 +4,7 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
+import org.github.tjs2.CiallangBundle
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionException
 
@@ -23,18 +24,31 @@ class CiallangDownloadSdkAction : AnAction() {
                         if (cause is java.util.concurrent.CancellationException) return@whenComplete
                         CiallangNotifications.error(
                             project,
-                            "Ciallang SDK 下载失败",
+                            CiallangBundle.message("title.sdkDownloadFailed"),
                             cause.message ?: cause.javaClass.simpleName,
                         )
                     }
                     result is SdkUpdateResult.UpToDate ->
-                        CiallangNotifications.info(project, "Ciallang SDK", "当前版本 ${result.sdk.version} 已是最新。")
+                        CiallangNotifications.info(
+                            project,
+                            CiallangBundle.message("title.sdk"),
+                            CiallangBundle.message("notification.upToDate", result.sdk.version),
+                        )
                     result is SdkUpdateResult.Disabled ->
-                        CiallangNotifications.warning(project, "Ciallang SDK", result.message)
+                        CiallangNotifications.warning(project, CiallangBundle.message("title.sdk"), result.message)
                     result is SdkUpdateResult.Unsupported ->
-                        CiallangNotifications.error(project, "Ciallang SDK 不可用", result.message, settings = false)
+                        CiallangNotifications.error(
+                            project,
+                            CiallangBundle.message("title.sdkUnavailable"),
+                            result.message,
+                            settings = false,
+                        )
                     result is SdkUpdateResult.Failed ->
-                        CiallangNotifications.error(project, "Ciallang SDK 下载失败", result.message)
+                        CiallangNotifications.error(
+                            project,
+                            CiallangBundle.message("title.sdkDownloadFailed"),
+                            result.message,
+                        )
                     result is SdkUpdateResult.Installed -> Unit
                 }
             }
